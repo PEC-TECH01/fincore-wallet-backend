@@ -1,0 +1,137 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  firstName String
+  lastName  String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  wallets   Wallet[]
+}
+
+model Wallet {
+  id                String         @id @default(uuid())
+  userId            String
+  balance           Decimal        @default(0) @db.Decimal(19, 4)
+  currency          Currency       @default(USD)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  ledgerAccount     LedgerAccount?
+  receivedTransfers Transaction[]  @relation("ReceiverWallet")
+  sentTransfers     Transaction[]  @relation("SenderWallet")
+  user              User           @relation(fields: [userId], references: [id])
+
+  @@unique([userId, currency])
+  @@index([userId])
+}
+
+model Transaction {
+  id                String            @id @default(uuid())
+  type              TransactionType
+  status            TransactionStatus @default(PENDING)
+  amount            Decimal           @db.Decimal(19, 4)
+  currency          Currency          @default(USD)
+  reference         String            @unique @default(uuid())
+  idempotencyKey    String            @unique
+  senderWalletId    String?
+  receiverWalletId  String?
+  description       String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  providerName      String?
+  providerReference String?
+  ledgerEntries     LedgerEntry[]
+  receiverWallet    Wallet?           @relation("ReceiverWallet", fields: [receiverWalletId], references: [id])
+  senderWallet      Wallet?           @relation("SenderWallet", fields: [senderWalletId], references: [id])
+
+  @@index([providerName, providerReference])
+}
+
+model LedgerAccount {
+  id            String             @id @default(uuid())
+  accountCode   String             @unique
+  accountType   LedgerAccountType
+  accountClass  LedgerAccountClass
+  currency      Currency
+  walletId      String?            @unique
+  active        Boolean            @default(true)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  wallet        Wallet?            @relation(fields: [walletId], references: [id])
+  ledgerEntries LedgerEntry[]
+}
+
+model LedgerEntry {
+  id              String         @id @default(uuid())
+  transactionId   String
+  direction       EntryDirection
+  amount          Decimal        @db.Decimal(19, 4)
+  createdAt       DateTime       @default(now())
+  ledgerAccountId String
+  ledgerAccount   LedgerAccount  @relation(fields: [ledgerAccountId], references: [id])
+  transaction     Transaction    @relation(fields: [transactionId], references: [id])
+
+  @@unique([transactionId, ledgerAccountId, direction])
+  @@index([ledgerAccountId, createdAt])
+}
+
+model ProviderWebhookEvent {
+  id          String    @id @default(uuid())
+  provider    String
+  eventId     String
+  eventType   String
+  payload     Json
+  processed   Boolean   @default(false)
+  processedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([provider, eventId])
+  @@index([processed, createdAt])
+}
+
+enum Currency {
+  USD
+  NGN
+}
+
+enum TransactionType {
+  TRANSFER
+  DEPOSIT
+  WITHDRAWAL
+}
+
+enum TransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+enum EntryDirection {
+  DEBIT
+  CREDIT
+}
+
+enum LedgerAccountClass {
+  ASSET
+  LIABILITY
+  EQUITY
+  REVENUE
+  EXPENSE
+}
+
+enum LedgerAccountType {
+  CUSTOMER_WALLET
+  SAFEGUARDING
+  PROVIDER_CLEARING
+  FEE_REVENUE
+  FX_CLEARING
+}

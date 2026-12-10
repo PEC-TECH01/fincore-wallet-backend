@@ -1,0 +1,34 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+npm-debug.log*
+.DS_Store
+
+# Local database backups and reports
+*.dump
+audit-report.json
+fincore_backend_review.txt
+
+# Local package backups
+package-before-security-fix.json
+package-lock-before-security-fix.json
+
+# Local database inspection utilities
+check-counts.cjs
+check-migrations.cjs
+create-shadow-db.cjs
+inspect-database.cjs
+inspect-indexes.cjs
+list-databases.cjs
+migration_backup_check.sql
+migration_history.sql
+
+# Local recovery and maintenance utilities
+reconcile-ledger.cjs
+recovered_initial_migration.sql
+recovered_schema.sql
+reset-password.ts
