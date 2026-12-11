@@ -80,6 +80,12 @@ export const authenticate = async (
       error instanceof jwt.JsonWebTokenError ||
       error instanceof jwt.TokenExpiredError
     ) {
+      console.error(
+        "JWT verification failed:",
+        error.name,
+        error.message
+      );
+
       return res.status(401).json({
         success: false,
         message: "Invalid or expired authentication token",
